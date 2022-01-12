@@ -2,7 +2,7 @@ import unittest
 import submission as dt
 import numpy as np
 import time
-
+np.set_printoptions(suppress=True)
 class DecisionTreePart1Tests(unittest.TestCase):
     """Test tree example, confusion matrix, precision, recall, and accuracy.
 
@@ -38,6 +38,17 @@ class DecisionTreePart1Tests(unittest.TestCase):
 
             assert decision == self.ht_classes[index]
 
+        classifier_output = [self.hand_tree.decide(example) for example in self.ht_examples]
+
+        p1_confusion_matrix = dt.confusion_matrix(classifier_output, self.ht_classes)
+        p1_accuracy = dt.accuracy(classifier_output, self.ht_classes)
+        p1_precision = dt.precision(classifier_output, self.ht_classes)
+        p1_recall = dt.recall(classifier_output, self.ht_classes)
+
+        print("---------------------")
+        print(p1_confusion_matrix, p1_accuracy, p1_precision, p1_recall)
+
+
     def test_confusion_matrix(self):
         """Test confusion matrix for the example tree.
 
@@ -65,7 +76,9 @@ class DecisionTreePart1Tests(unittest.TestCase):
         for index in range(0, len(answer)):
             answer[index] = 1
             precision = 1 / (1 + index)
-
+            print(answer)
+            print(true_label)
+            print("t: ",dt.precision(answer, true_label), precision)
             assert dt.precision(answer, true_label) == precision
 
     def test_recall_calculation(self):
@@ -101,7 +114,6 @@ class DecisionTreePart1Tests(unittest.TestCase):
             accuracy = dt.accuracy(answer, true_label)
 
             assert accuracy == ((index + 1) / total_count)
-
 
 class DecisionTreePart2Tests(unittest.TestCase):
     """Tests for Decision Tree Learning.
@@ -259,6 +271,250 @@ class DecisionTreePart2Tests(unittest.TestCase):
 
             assert len(training_set[0]) == training_set_count
 
+class DecisionTreePart3Tests(unittest.TestCase):
+    """Tests for Decision Tree Learning.
+
+    Attributes:
+        restaurant (dict): represents restaurant data set.
+        dataset (data): training data used in testing.
+        train_features: training features from dataset.
+        train_classes: training classes from dataset.
+    """
+
+    def setUp(self):
+        """Set up test data.
+        """
+
+        self.restaurant = {'restaurants': [0] * 6 + [1] * 6,
+                           'split_patrons': [[0, 0],
+                                             [1, 1, 1, 1],
+                                             [1, 1, 0, 0, 0, 0]],
+                           'split_food_type': [[0, 1],
+                                               [0, 1],
+                                               [0, 0, 1, 1],
+                                               [0, 0, 1, 1]]}
+
+        self.dataset = dt.load_csv('part23_data.csv')
+        self.train_features, self.train_classes = self.dataset
+
+    def test_decision_tree_all_data(self):
+        """Test decision tree classifies all data correctly.
+
+        Asserts:
+            classification is 100% correct.
+        """
+
+        tree = dt.RandomForest(5, 5, 0.5, 0.5)
+        tree.fit(self.train_features, self.train_classes)
+        output = tree.classify(self.train_features)
+        p1_accuracy = dt.accuracy(output, self.train_classes)
+        print("accuracy: ", p1_accuracy)
+        assert (output == self.train_classes).all()
+
+    def test_k_folds_test_set_count(self):
+        """Test k folds returns the correct test set size.
+
+        Asserts:
+            test set size matches as expected.
+        """
+
+        example_count = len(self.train_features)
+        k = 10
+        test_set_count = example_count // k
+        ten_folds = dt.generate_k_folds(self.dataset, k)
+
+        for fold in ten_folds:
+            training_set, test_set = fold
+
+            assert len(test_set[0]) == test_set_count
+
+    def test_k_folds_training_set_count(self):
+        """Test k folds returns the correct training set size.
+
+        Asserts:
+            training set size matches as expected.
+        """
+
+        example_count = len(self.train_features)
+        k = 10
+        training_set_count = example_count - (example_count // k)
+        ten_folds = dt.generate_k_folds(self.dataset, k)
+
+        for fold in ten_folds:
+            training_set, test_set = fold
+
+            assert len(training_set[0]) == training_set_count
+
+class DecisionTreePart4Tests(unittest.TestCase):
+    """Tests for Decision Tree Learning.
+
+    Attributes:
+        restaurant (dict): represents restaurant data set.
+        dataset (data): training data used in testing.
+        train_features: training features from dataset.
+        train_classes: training classes from dataset.
+    """
+
+    def setUp(self):
+        """Set up test data.
+        """
+
+        self.restaurant = {'restaurants': [0] * 6 + [1] * 6,
+                           'split_patrons': [[0, 0],
+                                             [1, 1, 1, 1],
+                                             [1, 1, 0, 0, 0, 0]],
+                           'split_food_type': [[0, 1],
+                                               [0, 1],
+                                               [0, 0, 1, 1],
+                                               [0, 0, 1, 1]]}
+
+        self.dataset = dt.load_csv('challenge_train.csv', 0)
+        self.train_features, self.train_classes = self.dataset
+
+    def test_decision_tree_all_data(self):
+        """Test decision tree classifies all data correctly.
+
+        Asserts:
+            classification is 100% correct.
+        """
+        loop_list = [
+            [10, 15, 0.5, 0.2],[10, 15, 0.6, 0.2],[10, 15, 1, 0.2],[9, 5, 0.3, 0.2],[9, 10, 0.5, 0.2],[9, 15, 0.9, 0.2],[7, 15, 1, 0.2]
+        ]
+
+        loop_list = [
+            [7, 30, 1, 0.2],[7, 12, 1, 0.2],[7, 15, 1, 0.2],[9, 15, 0.9, 0.2],[9, 13, 0.5, 0.2],[9, 25, 0.9, 0.2],[9, 20, 1, 0.2]
+        ]
+
+        loop_list = [
+            [9, 15, 1, 0.3],[9, 15, 1, 0.4],[9, 15, 0.5, 0.2],[9, 15, 0.75, 0.5],[9, 13, 0.5, 0.5]
+        ]
+        # Accuracy for list  [9, 15, 1, 0.3]  :  0.7138336347197106
+        # Accuracy for list  [9, 15, 1, 0.3]  :  0.7676311030741411
+        # Accuracy for list  [9, 15, 1, 0.4]  :  0.7379445449065702
+        # Accuracy for list  [9, 15, 1, 0.4]  :  0.6644062688366486
+        # Accuracy for list  [9, 15, 0.5, 0.2]  :  0.75
+        # Accuracy for list  [9, 15, 0.5, 0.2]  :  0.7953586497890295
+        # Accuracy for list  [9, 15, 0.75, 0.5]  :  0.5971971066907775
+        # Accuracy for list  [9, 15, 0.75, 0.5]  :  0.7640144665461122
+        # Accuracy for list  [9, 13, 0.5, 0.5]  :  0.7560277275467149
+        # Accuracy for list  [9, 13, 0.5, 0.5]  :  0.5877034358047016
+        # Accuracy for list  [7, 30, 1, 0.2]  :  0.8068113321277878
+        # Accuracy for list  [7, 12, 1, 0.2]  :  0.7123267028330319
+        # Accuracy for list  [7, 15, 1, 0.2]  :  0.754822182037372
+        # Accuracy for list  [9, 15, 0.9, 0.2]  :  0.6876130198915009
+        # Accuracy for list  [9, 13, 0.5, 0.2]  :  0.6298975286317059
+        # Accuracy for list  [9, 25, 0.9, 0.2]  :  0.8048523206751055
+        # Accuracy for list  [9, 20, 1, 0.2]  :  0.7778782399035563
+        loop_list = [
+            [9, 30, 0.9, 0.2]
+        ]
+
+
+        # loop_list = [
+        #     [7, 30, 1, 0.2], [9, 25, 0.9, 0.2]
+        # ]
+        # Accuracy
+        # for list[10, 15, 0.75, 0.2]:  0.6859553948161543
+
+        # for each_list in loop_list:
+        #     for i in range(2):
+        #         cc = dt.ChallengeClassifier(each_list[0], each_list[1], each_list[2], each_list[3])
+        #         cc.fit(self.train_features, self.train_classes)
+        #         output = cc.classify(self.train_features)
+        #         p1_accuracy = dt.accuracy(output, self.train_classes)
+        #         print("Accuracy for list ",each_list," : ",  p1_accuracy)
+        #         # assert (output == self.train_classes).all()
+
+
+        cc = dt.ChallengeClassifier()
+        cc.fit(self.train_features, self.train_classes)
+        output = cc.classify(self.train_features)
+        p1_accuracy = dt.accuracy(output, self.train_classes)
+        print("Accuracy for list ", p1_accuracy)
+        # assert (output == self.train_classes).all()
+
+
+
+    def test_k_folds_test_set_count(self):
+        """Test k folds returns the correct test set size.
+
+        Asserts:
+            test set size matches as expected.
+        """
+
+        example_count = len(self.train_features)
+        k = 10
+        test_set_count = example_count // k
+        ten_folds = dt.generate_k_folds(self.dataset, k)
+
+        for fold in ten_folds:
+            training_set, test_set = fold
+
+            assert len(test_set[0]) == test_set_count
+
+    def test_k_folds_training_set_count(self):
+        """Test k folds returns the correct training set size.
+
+        Asserts:
+            training set size matches as expected.
+        """
+
+        example_count = len(self.train_features)
+        k = 10
+        training_set_count = example_count - (example_count // k)
+        ten_folds = dt.generate_k_folds(self.dataset, k)
+
+        for fold in ten_folds:
+            training_set, test_set = fold
+
+            assert len(training_set[0]) == training_set_count
+
+    # def test_get_data_graph(self):
+    #
+    #     feature_set = list(zip(*self.train_features))
+    #     index_0 = np.where(self.train_classes == 0)
+    #     index_1 = np.where(self.train_classes == 1)
+    #
+    #     new_list = []
+    #     for feature in feature_set:
+    #         vals_0 = np.array(feature)[index_0].tolist()
+    #         vals_1 = np.array(feature)[index_1].tolist()
+    #         print(vals_0)
+    #         print(vals_1)
+    #         new_list.append(vals_0)
+    #         new_list.append(vals_1)
+    #
+    #     print(new_list)
+    #         # f.write(vals_0)
+    #         # f.write(vals_1)
+    #         # f.write("########################")
+    #
+    #     with open('your_file.txt', 'w') as f:
+    #         for item in new_list:
+    #             f.write("%s\n" % item)
+    # def test_get_data_graph(self):
+    #
+    #     feature_set = list(zip(*self.train_features))
+    #     index_0 = np.where(self.train_classes == 0)
+    #     index_1 = np.where(self.train_classes == 1)
+    #
+    #     new_list = []
+    #     print("Mean, Median, Mean_0, Mean_1, Median_0, Median_1, 0 count, 1 count")
+    #     for feature in feature_set:
+    #
+    #         vals_0 = np.array(feature)[index_0].tolist()
+    #         vals_1 = np.array(feature)[index_1].tolist()
+    #         print(round(np.mean(feature), 6), round(np.median(feature), 6), round(np.mean(vals_0), 6), round(np.mean(vals_1), 6), round(np.median(vals_0), 6), round(np.median(vals_1), 6), len(vals_0), len(vals_1))
+            # print(vals_0)
+            # print(vals_1)
+            # new_list.append(vals_0)
+            # new_list.append(vals_1)
+
+        # print(new_list)
+            # f.write(vals_0)
+            # f.write(vals_1)
+            # f.write("########################")
+
 
 class VectorizationWarmUpTests(unittest.TestCase):
     """Tests the Warm Up exercises for Vectorization.
@@ -274,6 +530,7 @@ class VectorizationWarmUpTests(unittest.TestCase):
 
         self.vector = dt.Vectorization()
         self.data = dt.load_csv('vectorize.csv', 1)
+        # self.data = dt.load_csv('testdata.csv', 1)
 
     def test_vectorized_loops(self):
         """Test if vectorized arithmetic.
@@ -284,6 +541,8 @@ class VectorizationWarmUpTests(unittest.TestCase):
 
         real_answer = self.vector.non_vectorized_loops(self.data)
         my_answer = self.vector.vectorized_loops(self.data)
+        # print(real_answer)
+        # print(my_answer)
 
         assert np.array_equal(real_answer, my_answer)
 
@@ -296,7 +555,7 @@ class VectorizationWarmUpTests(unittest.TestCase):
 
         real_sum, real_sum_index = self.vector.non_vectorized_slice(self.data)
         my_sum, my_sum_index = self.vector.vectorized_slice(self.data)
-
+        # print(real_sum, my_sum, real_sum_index, my_sum_index)
         assert real_sum == my_sum
         assert real_sum_index == my_sum_index
 
@@ -309,6 +568,9 @@ class VectorizationWarmUpTests(unittest.TestCase):
 
         answer_unique = sorted(self.vector.non_vectorized_flatten(self.data))
         my_unique = sorted(self.vector.vectorized_flatten(self.data))
+        # print("-----------")
+        # print(answer_unique)
+        # print(my_unique)
 
         assert np.array_equal(answer_unique, my_unique)
 
